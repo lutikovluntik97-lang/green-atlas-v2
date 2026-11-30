@@ -1,0 +1,725 @@
+<title>Жасыл Атлас 2.0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Concept: a field journal for the steppe. Dark-first ground, one luminous accent (lichen green),
+   a warm secondary for heat and risk. Grid of tiles, sticky nav, one orchestrated reveal on load.
+   Tokens: --bg ground, --panel surface, --ink text, --dim secondary text, --lichen accent, --ember risk, --line hairline. */
+:root {
+  --bg: #f3f1ea; --panel: #ffffff; --ink: #14201a; --dim: #56635b;
+  --lichen: #1f7a56; --ember: #c0572a; --line: #dcd7c8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1310; --panel: #151e19; --ink: #e8efe9; --dim: #97a59c;
+    --lichen: #8be0b5; --ember: #ff9a66; --line: #26332b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1310; --panel: #151e19; --ink: #e8efe9; --dim: #97a59c;
+  --lichen: #8be0b5; --ember: #ff9a66; --line: #26332b;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.6;
+}
+.wrap {
+  max-width: 1040px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3, .display { font-family: "Space Grotesk", system-ui, sans-serif; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 7vw, 4.4rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0 0 0.8rem; max-width: 62ch; }
+.label { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lichen); font-weight: 600; }
+.dim { color: var(--dim); }
+
+/* sticky nav */
+nav.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
+}
+nav.top .wrap { display: flex; align-items: center; gap: 0.5rem; padding-block: 0.6rem; overflow-x: auto; }
+nav.top a {
+  color: var(--dim); text-decoration: none; font-size: 0.88rem; white-space: nowrap;
+  padding: 0.35rem 0.6rem; border-radius: 8px;
+}
+nav.top a:hover { color: var(--ink); background: var(--panel); }
+.theme-btn {
+  margin-left: auto; font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.8rem;
+}
+:focus-visible { outline: 2px solid var(--lichen); outline-offset: 2px; }
+
+/* hero */
+.hero { padding-block: 4rem 3rem; }
+.hero .lead { font-size: 1.15rem; color: var(--dim); max-width: 52ch; }
+.hero-grid { display: grid; gap: 1.5rem; grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 760px) { .hero-grid { grid-template-columns: 1.3fr 1fr; } }
+.pulse {
+  position: relative; aspect-ratio: 4/3; max-width: 100%; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--lichen) 30%, transparent), transparent 60%),
+              linear-gradient(160deg, var(--panel), var(--bg));
+  border: 1px solid var(--line);
+}
+.pulse svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pulse .cap { position: absolute; left: 14px; bottom: 12px; font-size: 0.8rem; color: var(--dim); }
+
+section.block { padding-block: 3.5rem; border-top: 1px solid var(--line); }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 1.2rem 1.3rem; min-width: 0;
+}
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.split { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 820px) { .split { grid-template-columns: 1fr 1fr; } }
+
+input[type="range"] { width: 100%; accent-color: var(--lichen); }
+select, .search {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 0.55rem 0.7rem; width: 100%; min-width: 0;
+}
+.btn {
+  font: inherit; font-size: 0.9rem; cursor: pointer; border-radius: 999px;
+  background: var(--lichen); color: var(--bg); border: 0; padding: 0.55rem 1rem; font-weight: 600;
+}
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+.chip {
+  font: inherit; font-size: 0.85rem; cursor: pointer; background: var(--bg); color: var(--dim);
+  border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.8rem;
+}
+.chip[aria-pressed="true"] { color: var(--bg); background: var(--lichen); border-color: var(--lichen); }
+
+/* season scrubber */
+.season-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.month-name { font-family: "Space Grotesk", sans-serif; font-size: 2.2rem; font-weight: 700; }
+.risks { display: grid; gap: 0.6rem; margin-top: 1rem; }
+.risk { display: grid; grid-template-columns: 7rem 1fr 2.2rem; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+.bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 99px; background: var(--lichen); transition: width .35s ease; }
+.bar > i.hot { background: var(--ember); }
+.note { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+/* aral slider */
+.aral-stage { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.aral-stage svg { display: block; width: 100%; height: auto; }
+.year-big { font-family: "Space Grotesk", sans-serif; font-size: 2rem; font-weight: 700; }
+
+/* regions */
+.region-tile {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem;
+  min-width: 0; display: flex; flex-direction: column; gap: 0.4rem;
+}
+.region-tile p { font-size: 0.92rem; color: var(--dim); margin: 0; }
+.tag { font-size: 0.72rem; color: var(--ember); border: 1px solid color-mix(in srgb, var(--ember) 50%, transparent); border-radius: 6px; padding: 0 0.4rem; align-self: flex-start; }
+
+/* species flip */
+.flip { perspective: 1200px; min-height: 230px; }
+.flip-inner { position: relative; width: 100%; height: 100%; min-height: 230px; transition: transform .6s; transform-style: preserve-3d; }
+.flip.on .flip-inner { transform: rotateY(180deg); }
+.face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem;
+}
+.face.back { transform: rotateY(180deg); }
+.face p { font-size: 0.92rem; margin: 0; }
+.flip button.turn { margin-top: auto; align-self: flex-start; }
+
+/* footprint */
+.meter { height: 16px; border-radius: 99px; background: linear-gradient(90deg, var(--lichen), #d8c24a 55%, var(--ember)); position: relative; margin: 0.8rem 0; }
+.meter i { position: absolute; top: -6px; width: 4px; height: 28px; background: var(--ink); border-radius: 2px; transform: translateX(-2px); transition: left .35s ease; }
+.field label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 0.3rem; }
+.field { margin-bottom: 1rem; min-width: 0; }
+
+/* plan */
+.check { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.7rem 0.2rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+.check input { margin-top: 0.35rem; accent-color: var(--lichen); }
+.check.done span { color: var(--dim); text-decoration: line-through; }
+.progress { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.progress > i { display: block; height: 100%; width: 0; background: var(--lichen); transition: width .35s ease; border-radius: 99px; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.badge {
+  font-size: 0.85rem; padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px dashed var(--line); color: var(--dim);
+}
+.badge.got { border-style: solid; border-color: var(--lichen); color: var(--lichen); }
+
+/* new tools */
+.field-l { display: block; font-size: 0.88rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
+.field-l:first-child { margin-top: 0; }
+textarea.search { min-height: 70px; resize: vertical; font-family: inherit; }
+.tool-out { margin-top: 0.8rem; }
+.task-text { font-family: "Space Grotesk", sans-serif; font-size: 1.25rem; font-weight: 500; line-height: 1.35; margin: 0.6rem 0 1rem; text-wrap: balance; }
+.diary-item { display: flex; justify-content: space-between; gap: 0.8rem; align-items: flex-start; padding: 0.7rem 0.2rem; border-bottom: 1px solid var(--line); min-width: 0; }
+.diary-item > div { min-width: 0; overflow-wrap: anywhere; }
+/* reveal: visible at rest; animates only when motion is allowed */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .7s ease both; }
+  .rise.d2 { animation-delay: .12s; }
+  .rise.d3 { animation-delay: .24s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
+footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85rem; color: var(--dim); }
+</style>
+
+<body>
+
+<nav class="top" aria-label="Разделы">
+  <div class="wrap">
+    <a href="#season">Сезоны</a>
+    <a href="#aral">Аральское море</a>
+    <a href="#regions">Регионы</a>
+    <a href="#species">Виды</a>
+    <a href="#footprint">Мой след</a>
+    <a href="#tools">Инструменты</a>
+    <a href="#diary">Дневник</a>
+    <a href="#plan">План</a>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Сменить тему">Тема</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<header class="hero">
+  <div class="hero-grid">
+    <div class="rise">
+      <div class="label">Полевой журнал по природе Казахстана</div>
+      <h1 style="margin-top:0.6rem">Жасыл Атлас 2.0</h1>
+      <p class="lead" style="margin-top:1rem">Сезоны, которые меняют риски. Море, которое отступило. Личный след, посчитанный по местным условиям. Всё, что можно проверить, объяснено, и ничего не выдумано.</p>
+      <div class="row" style="margin-top:1.4rem">
+        <a class="btn" href="#season" style="text-decoration:none">Начать с сезона</a>
+        <a class="btn ghost" href="#footprint" style="text-decoration:none">Мой след за минуту</a>
+      </div>
+    </div>
+    <div class="pulse rise d2" aria-hidden="true">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="g1" x1="0" x2="1"><stop offset="0" style="stop-color:var(--lichen)" stop-opacity=".5"/><stop offset="1" style="stop-color:var(--lichen)" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M0 210 C 80 170, 140 240, 220 200 S 340 150, 400 190 L400 300 L0 300 Z" fill="url(#g1)"/>
+        <path d="M0 240 C 90 210, 160 270, 240 236 S 350 214, 400 240 L400 300 L0 300 Z" style="fill:var(--lichen)" opacity=".25"/>
+        <circle cx="318" cy="92" r="22" style="fill:var(--ember)" opacity=".85"/>
+        <path d="M0 150 L400 150" style="stroke:var(--line)" stroke-dasharray="4 6"/>
+      </svg>
+      <div class="cap">Степь, горы и вода на одном экране</div>
+    </div>
+  </div>
+</header>
+
+<section class="block" id="season" aria-labelledby="season-h">
+  <div class="label">Сезонный датчик</div>
+  <h2 id="season-h" style="margin:0.4rem 0 0.6rem">Передвиньте месяц и смотрите, как меняются риски</h2>
+  <p class="dim">Оценки качественные (от 1 до 5), для ориентира. Они описывают общую картину, а не точное состояние дня.</p>
+  <div class="panel" style="margin-top:1rem">
+    <div class="season-head">
+      <div class="month-name" id="month-name"></div>
+      <div class="dim" id="month-sub"></div>
+    </div>
+    <label for="month-range" class="dim" style="display:block;margin-top:1rem;font-size:0.85rem">Месяц</label>
+    <input type="range" id="month-range" min="1" max="12" step="1" value="1">
+    <div class="risks" id="risks"></div>
+    <div class="note" id="month-note"></div>
+  </div>
+</section>
+
+<section class="block" id="aral" aria-labelledby="aral-h">
+  <div class="label">Слайдер времени</div>
+  <h2 id="aral-h" style="margin:0.4rem 0 0.6rem">Аральское море: как менялась береговая линия</h2>
+  <p class="dim">Схема условная: она показывает направление изменений, а не точные границы и площади.</p>
+  <div class="split" style="margin-top:1rem">
+    <div class="aral-stage" aria-hidden="true">
+      <svg viewBox="0 0 400 260" role="img" aria-label="Условная схема Аральского моря">
+        <rect width="400" height="260" fill="none"/>
+        <path id="sea" d="" style="fill:var(--lichen)" opacity=".35"/>
+        <path id="sea-edge" d="" fill="none" style="stroke:var(--lichen)" stroke-width="2"/>
+        <text x="16" y="28" style="fill:var(--dim)" font-size="13" font-family="Inter, sans-serif">Условная схема</text>
+      </svg>
+    </div>
+    <div class="panel">
+      <div class="year-big" id="aral-year"></div>
+      <input type="range" id="aral-range" min="1960" max="2020" step="1" value="1960" aria-label="Год">
+      <p id="aral-text" style="margin-top:1rem"></p>
+      <p class="dim" style="font-size:0.85rem">Сдвигайте ползунок от 1960 к 2020 года, чтобы увидеть общее направление: море отступает, и дно обнажается.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="regions" aria-labelledby="regions-h">
+  <div class="label">Регионы</div>
+  <h2 id="regions-h" style="margin:0.4rem 0 0.8rem">Поиск по проблемам</h2>
+  <div class="row" style="margin-bottom:1rem">
+    <input class="search" type="search" id="region-search" placeholder="Например: вода, смог, пустыня" aria-label="Поиск по регионам" style="max-width:360px">
+    <div class="row" id="region-filters" role="group" aria-label="Тип проблемы"></div>
+  </div>
+  <div class="grid" id="region-grid"></div>
+</section>
+
+<section class="block" id="species" aria-labelledby="species-h">
+  <div class="label">Виды под угрозой</div>
+  <h2 id="species-h" style="margin:0.4rem 0 0.8rem">Нажмите на карточку, чтобы перевернуть</h2>
+  <div class="grid" id="species-grid"></div>
+  <div class="row" style="margin-top:1.2rem">
+    <button class="chip" id="kz-toggle" type="button" aria-pressed="false">Показать казахские названия</button>
+    <span class="dim" style="font-size:0.85rem">Названия даны для ориентира. Уточняйте в местных определителях.</span>
+  </div>
+</section>
+
+<section class="block" id="footprint" aria-labelledby="fp-h">
+  <div class="label">Личный след</div>
+  <h2 id="fp-h" style="margin:0.4rem 0 0.6rem">Калькулятор с местными условиями</h2>
+  <p class="dim">Задайте свои привычки. Результат показывает, где сейчас самый большой вклад. Данные нигде не сохраняются и никуда не отправляются.</p>
+  <div class="split" style="margin-top:1rem">
+    <div class="panel">
+      <div class="field">
+        <label for="heat">Чем отапливаете дом</label>
+        <select id="heat">
+          <option value="0">Центральное отопление или тепловой насос</option>
+          <option value="1">Газ</option>
+          <option value="3">Уголь или дрова</option>
+          <option value="2">Печь на угле в квартире или частном доме</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="car">Поездки на личной машине в неделю: <span id="car-v">3</span></label>
+        <input type="range" id="car" min="0" max="14" value="3">
+      </div>
+      <div class="field">
+        <label for="burn">Сжигаете листья или мусор</label>
+        <select id="burn">
+          <option value="0">Никогда</option>
+          <option value="1">Иногда, летом или осенью</option>
+          <option value="3">Регулярно</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="sort">Сортировка отходов</label>
+        <select id="sort">
+          <option value="0">Сортирую и сдаю</option>
+          <option value="1">Сортирую частично</option>
+          <option value="2">Не сортирую</option>
+        </select>
+      </div>
+    </div>
+    <div class="panel" id="fp-out" aria-live="polite">
+      <div class="label">Ваш результат</div>
+      <div class="display" id="fp-level" style="font-size:1.6rem;margin-top:0.4rem"></div>
+      <div class="meter" aria-hidden="true"><i id="fp-marker" style="left:0%"></i></div>
+      <div class="dim" id="fp-score" style="font-size:0.9rem"></div>
+      <h3 style="margin-top:1rem">Что изменит больше всего</h3>
+      <ol id="fp-tips" style="padding-left:1.2rem;margin:0.4rem 0 0"></ol>
+      <button class="btn ghost" id="copy-result" type="button" style="margin-top:1rem">Скопировать результат</button>
+      <div class="dim" id="copy-msg" style="font-size:0.85rem;margin-top:0.4rem"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="tools" aria-labelledby="tools-h">
+  <div class="label">Инструменты</div>
+  <h2 id="tools-h" style="margin:0.4rem 0 0.6rem">Проверка воздуха и задание дня</h2>
+  <div class="split">
+    <div class="panel">
+      <h3>Что означает ваш PM2.5</h3>
+      <p class="dim" style="font-size:0.9rem">Введите значение с датчика или приложения погоды в мкг/м³. Категория показана по шкале US EPA.</p>
+      <label class="field-l" for="pm">PM2.5, мкг/м³</label>
+      <input class="search" type="number" id="pm" min="0" step="0.1" value="12" inputmode="decimal">
+      <div class="tool-out" id="pm-out" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <div class="label">Задание на сегодня</div>
+      <p class="task-text" id="task-text"></p>
+      <button class="btn ghost" id="task-next" type="button">Другое задание</button>
+      <p class="dim" style="font-size:0.85rem;margin-top:0.8rem">Задание одно и то же весь день, а завтра будет новое.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="diary" aria-labelledby="diary-h">
+  <div class="label">Дневник природы</div>
+  <h2 id="diary-h" style="margin:0.4rem 0 0.6rem">Записывайте, что видели</h2>
+  <p class="dim">Записи хранятся только в этом браузере. Кнопка копирования переносит весь дневник в текст, который можно вставить в заметки.</p>
+  <div class="split" style="margin-top:1rem">
+    <form class="panel" id="diary-form">
+      <label class="field-l" for="d-date">Дата</label>
+      <input class="search" type="date" id="d-date">
+      <label class="field-l" for="d-place">Где</label>
+      <input class="search" type="text" id="d-place" placeholder="Например: берег Капчагая" maxlength="80">
+      <label class="field-l" for="d-what">Что видели</label>
+      <input class="search" type="text" id="d-what" placeholder="Например: журавль, след барсука" maxlength="80">
+      <label class="field-l" for="d-note">Заметка</label>
+      <textarea class="search" id="d-note" maxlength="300" placeholder="Необязательно"></textarea>
+      <div class="row" style="margin-top:1rem"><button class="btn" type="submit">Добавить запись</button><span class="dim" id="diary-msg" aria-live="polite"></span></div>
+    </form>
+    <div class="panel">
+      <div id="diary-list"></div>
+      <button class="btn ghost" id="diary-copy" type="button" style="margin-top:1rem">Скопировать дневник</button>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="plan" aria-labelledby="plan-h">
+  <div class="label">План и значки</div>
+  <h2 id="plan-h" style="margin:0.4rem 0 0.8rem">Отмечайте свои шаги</h2>
+  <div class="split">
+    <div class="panel">
+      <div class="progress"><i id="plan-bar"></i></div>
+      <p class="dim" id="plan-count" style="margin-top:0.6rem"></p>
+      <div id="plan-list" style="margin-top:0.4rem"></div>
+      <button class="btn ghost" id="plan-reset" type="button" style="margin-top:0.8rem">Очистить</button>
+    </div>
+    <div class="panel">
+      <h3>Значки</h3>
+      <p class="dim" style="font-size:0.9rem">Значки открываются по мере выполнения шагов. Прогресс хранится только в этом браузере.</p>
+      <div class="badges" id="badges"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>Атлас носит справочный характер. Перед важными решениями проверяйте данные в официальных источниках: Министерство экологии Республики Казахстан, местные управления природных ресурсов, мониторинг качества воздуха и научные публикации. Оценки на сайте качественные и не заменяют измерений.</p>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- season ---------- */
+const MONTHS = [
+  { m: "Январь", sub: "Холод и смог", r: { air: 5, water: 1, fire: 1, wild: 3 }, n: "Звери переносят морозы в тихих местах. В городах смог на пике, поэтому смотрите качество воздуха каждый день." },
+  { m: "Февраль", sub: "Снег в горах", r: { air: 4, water: 1, fire: 1, wild: 3 }, n: "Следы зверей на снегу видны лучше всего. Не тревожьте места зимовки." },
+  { m: "Март", sub: "Возвращение птиц", r: { air: 3, water: 2, fire: 2, wild: 3 }, n: "Первые перелётные птицы возвращаются. Не разоряйте гнёзда и не шумите у водоёмов." },
+  { m: "Апрель", sub: "Пролёт журавлей", r: { air: 2, water: 2, fire: 2, wild: 4 }, n: "Пик весеннего пролёта гусей и журавлей через степи. Берегите места отдыха птиц." },
+  { m: "Май", sub: "Отёл сайгаков", r: { air: 2, water: 2, fire: 2, wild: 5 }, n: "Самки собираются группами, и беспокойство опасно для молодняка. Держитесь от табунов на расстоянии." },
+  { m: "Июнь", sub: "Степные цветы", r: { air: 2, water: 2, fire: 3, wild: 3 }, n: "Цветут редкие степные растения, включая тюльпаны. Не собирайте краснокнижные виды." },
+  { m: "Июль", sub: "Жара и огонь", r: { air: 2, water: 3, fire: 5, wild: 2 }, n: "Высокий риск степных пожаров. Не бросайте окурки и не разводите костры вне мест для них." },
+  { m: "Август", sub: "Засуха", r: { air: 2, water: 4, fire: 4, wild: 2 }, n: "Водоёмы мелеют. Экономьте воду и берегите источники, из которых пьют животные." },
+  { m: "Сентябрь", sub: "Осенний пролёт", r: { air: 2, water: 2, fire: 2, wild: 3 }, n: "Начинается осенний пролёт птиц. Хорошее время, чтобы собрать семена местных растений." },
+  { m: "Октябрь", sub: "Листопад в горах", r: { air: 3, water: 1, fire: 2, wild: 2 }, n: "Листопад в горных орехово-плодовых лесах Тянь-Шаня. Сообщайте о незаконных вырубках." },
+  { m: "Ноябрь", sub: "Начало отопления", r: { air: 4, water: 1, fire: 1, wild: 2 }, n: "Растёт загрязнение воздуха в городах. Не сжигайте мусор и проверьте утепление дома." },
+  { m: "Декабрь", sub: "Пик смога", r: { air: 5, water: 1, fire: 1, wild: 2 }, n: "Пик зимнего смога в Алматы и других городах. Сократите поездки на личной машине." }
+];
+const RISKS = [["air", "Воздух"], ["water", "Вода"], ["fire", "Огонь"], ["wild", "Животные"]];
+
+function renderSeason(i) {
+  const x = MONTHS[i];
+  $("month-name").textContent = x.m;
+  $("month-sub").textContent = x.sub;
+  $("month-note").textContent = x.n;
+  $("risks").innerHTML = RISKS.map(([k, label]) => {
+    const v = x.r[k];
+    return `<div class="risk"><span>${label}</span><div class="bar"><i class="${v >= 4 ? "hot" : ""}" style="width:${v * 20}%"></i></div><span class="dim">${v}/5</span></div>`;
+  }).join("");
+}
+$("month-range").addEventListener("input", (e) => renderSeason(Number(e.target.value) - 1));
+$("month-range").value = String(new Date().getMonth() + 1);
+renderSeason(new Date().getMonth());
+
+/* ---------- aral ---------- */
+// Illustrative: the sea area is scaled down from 1960 to 2020; coordinates are schematic.
+const ARAL = [
+  { y: 1960, s: 1.00, t: "В 1960 году море было одним большим водоёмом, а вокруг жили рыбаки и целые порты." },
+  { y: 1980, s: 0.78, t: "К 1980 году уровень упал, порты оказались далеко от воды, а рыбная отрасль начала сокращаться." },
+  { y: 2000, s: 0.52, t: "К 2000 году море разделилось на Северный и Южный Арал, а обнажённое дно стало источником пыли." },
+  { y: 2020, s: 0.42, t: "Северный Арал частично восстановлен плотиной. Южная часть остаётся сильно сокращённой." }
+];
+function aralAt(y) {
+  // linear interpolation between the nearest checkpoints for a smooth slider
+  let a = ARAL[0], b = ARAL[ARAL.length - 1];
+  for (let i = 0; i < ARAL.length - 1; i++) {
+    if (y >= ARAL[i].y && y <= ARAL[i + 1].y) { a = ARAL[i]; b = ARAL[i + 1]; break; }
+  }
+  const k = b.y === a.y ? 0 : (y - a.y) / (b.y - a.y);
+  const s = a.s + (b.s - a.s) * k;
+  const near = k < 0.5 ? a : b;
+  return { s, t: near.t };
+}
+function drawSea(s) {
+  const cx = 200, cy = 130;
+  const rx = 150 * s, ry = 95 * s;
+  const d = `M ${cx - rx} ${cy} C ${cx - rx} ${cy - ry * 1.1}, ${cx + rx} ${cy - ry * 1.1}, ${cx + rx} ${cy} C ${cx + rx} ${cy + ry * 1.1}, ${cx - rx} ${cy + ry * 1.1}, ${cx - rx} ${cy} Z`;
+  $("sea").setAttribute("d", d);
+  $("sea-edge").setAttribute("d", d);
+}
+function renderAral(y) {
+  const { s, t } = aralAt(y);
+  $("aral-year").textContent = y;
+  $("aral-text").textContent = t;
+  drawSea(s);
+}
+$("aral-range").addEventListener("input", (e) => renderAral(Number(e.target.value)));
+renderAral(1960);
+
+/* ---------- regions ---------- */
+const REGIONS = [
+  { n: "Аральское море", k: "water", s: "Отступившее море, солёная пыль и потеря рыбного промысла.", help: "Поддерживайте мониторинг и читайте данные о водопользовании." },
+  { n: "Алматы и Заилийский Алатау", k: "air", s: "Зимний смог из-за печного отопления, машин и рельефа долины.", help: "Смотрите качество воздуха, не сжигайте мусор, ездите на общественном транспорте." },
+  { n: "Озеро Балхаш", k: "water", s: "Восточная часть пресная, западная солёная, уровень воды снижается.", help: "Экономьте воду и не сбрасывайте отходы в реки и каналы." },
+  { n: "Семей и Восточный Казахстан", k: "history", s: "Память о полигоне 1949–1989 годов и изучение последствий учёными.", help: "Опирайтесь на данные институтов и официальный мониторинг." },
+  { n: "Устюрт и Мангистау", k: "land", s: "Хрупкая пустыня: следы от дорог, буровых и разливов сохраняются годами.", help: "Не ездите вне дорог и вывозите весь мусор с собой." }
+];
+const TYPES = [["all", "Все"], ["water", "Вода"], ["air", "Воздух"], ["land", "Земля"], ["history", "История"]];
+let activeType = "all";
+function renderTypeChips() {
+  $("region-filters").innerHTML = TYPES.map(([k, l]) =>
+    `<button class="chip" type="button" data-k="${k}" aria-pressed="${k === activeType}">${l}</button>`).join("");
+  $("region-filters").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    activeType = b.dataset.k; renderTypeChips(); renderRegionGrid();
+  }));
+}
+function renderRegionGrid() {
+  const q = $("region-search").value.trim().toLowerCase();
+  const list = REGIONS.filter(r =>
+    (activeType === "all" || r.k === activeType) &&
+    (!q || (r.n + " " + r.s + " " + r.help).toLowerCase().includes(q)));
+  $("region-grid").innerHTML = list.length ? list.map(r => `
+    <article class="region-tile">
+      <span class="tag">${TYPES.find(t => t[0] === r.k)[1]}</span>
+      <h3>${r.n}</h3>
+      <p>${r.s}</p>
+      <p><strong style="color:var(--ink)">Что помогает:</strong> ${r.help}</p>
+    </article>`).join("") : `<p class="dim">Ничего не найдено. Попробуйте другое слово.</p>`;
+}
+$("region-search").addEventListener("input", renderRegionGrid);
+renderTypeChips();
+renderRegionGrid();
+
+/* ---------- species ---------- */
+const SPECIES = [
+  { n: "Сайгак", w: "Степи и полупустыни", t: "Браконьерство, падёж от болезней, дороги и заборы на миграционных путях.", a: "Не покупайте изделия из рога сайгака и сообщайте о браконьерах." },
+  { n: "Снежный барс", w: "Тянь-Шань и Заилийский Алатау", t: "Браконьерство, сокращение диких копытных, конфликты со скотоводами.", a: "Сообщайте о свежих следах и поддерживайте компенсации скотоводам." },
+  { n: "Журавль-красавка", w: "Степи и пойменные луга", t: "Столкновения с линиями электропередачи и осушение болот.", a: "Сообщайте о гибели птиц под ЛЭП и поддерживайте маркировку опасных линий." },
+  { n: "Лошадь Пржевальского", w: "Заказники Центрального Казахстана", t: "Конкуренция со скотом за корм, сокращение пастбищ.", a: "Не подкармливайте диких лошадей и не приближайтесь к табунам." }
+];
+$("species-grid").innerHTML = SPECIES.map((s, i) => `
+  <div class="flip" id="flip-${i}">
+    <div class="flip-inner">
+      <div class="face">
+        <div class="label">${s.w}</div>
+        <h3>${s.n}</h3>
+        <p class="dim">Нажмите, чтобы узнать угрозы и что сделать.</p>
+        <button class="btn ghost turn" type="button" aria-expanded="false" aria-controls="back-${i}">Угрозы и действия</button>
+      </div>
+      <div class="face back" id="back-${i}">
+        <div class="label">Угрозы</div>
+        <p>${s.t}</p>
+        <div class="label" style="margin-top:0.4rem">Что сделать</div>
+        <p>${s.a}</p>
+        <button class="btn ghost turn" type="button" aria-expanded="true" aria-controls="back-${i}">Назад</button>
+      </div>
+    </div>
+  </div>`).join("");
+document.querySelectorAll(".flip").forEach(card => {
+  card.querySelectorAll("button.turn").forEach(b => b.addEventListener("click", () => {
+    const on = card.classList.toggle("on");
+    card.querySelectorAll("button.turn").forEach(x => x.setAttribute("aria-expanded", String(on)));
+  }));
+});
+
+/* ---------- footprint ---------- */
+function scoreFootprint() {
+  const heat = Number($("heat").value);
+  const car = Number($("car").value);
+  const burn = Number($("burn").value);
+  const sort = Number($("sort").value);
+  const carScore = car >= 10 ? 3 : car >= 5 ? 2 : car >= 1 ? 1 : 0;
+  const parts = [
+    ["Отопление", heat, "Переход с угля на газ или тепловой насос заметно снижает загрязнение у дома."],
+    ["Поездки", carScore, "Сократите поездки на личной машине: пешком, на автобусе или вместе с соседями."],
+    ["Сжигание", burn, "Не сжигайте листья и мусор: это один из самых заметных источников дыма."],
+    ["Отходы", sort, "Начните с сортировки и сдачи батареек и макулатуры."]
+  ];
+  const total = parts.reduce((s, p) => s + p[1], 0);
+  const max = 3 + 3 + 3 + 2;
+  const pct = Math.round(total / max * 100);
+  let level = pct < 30 ? "Низкий след" : pct < 60 ? "Средний след" : "Высокий след";
+  $("fp-level").textContent = level;
+  $("fp-marker").style.left = clamp(pct, 0, 100) + "%";
+  $("fp-score").textContent = `Оценка ${pct} из 100. Ориентир, а не научный расчёт.`;
+  $("car-v").textContent = String(car);
+  const top = parts.slice().sort((a, b) => b[1] - a[1]).filter(p => p[1] > 0).slice(0, 2);
+  $("fp-tips").innerHTML = top.length
+    ? top.map(p => `<li><strong>${p[0]}:</strong> ${p[2]}</li>`).join("")
+    : `<li>Вы уже делаете почти всё. Поделитесь опытом с соседями.</li>`;
+  return { level, pct };
+}
+["heat", "car", "burn", "sort"].forEach(id => $(id).addEventListener("input", scoreFootprint));
+scoreFootprint();
+
+$("copy-result").addEventListener("click", async () => {
+  const { level, pct } = scoreFootprint();
+  const text = `Мой экологический след в Казахстане: ${level.toLowerCase()} (${pct} из 100). Проверьте свой на Жасыл Атлас.`;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copy-msg").textContent = "Скопировано. Можно отправить друзьям.";
+  } catch (e) {
+    $("copy-msg").textContent = "Не удалось скопировать автоматически. Выделите текст и скопируйте вручную: " + text;
+  }
+});
+
+/* ---------- plan + badges ---------- */
+const ACTIONS = [
+  "Сортирую отходы и сдаю батарейки и макулатуру",
+  "Не сжигаю мусор и листья",
+  "Смотрю качество воздуха перед прогулкой",
+  "Экономлю воду в быту и на полив",
+  "Не разжигаю костры вне мест для них",
+  "Езжу на общественном транспорте или пешком хотя бы часть поездок",
+  "Не покупаю изделия из краснокнижных животных и растений",
+  "Участвую в субботнике или уборке территории",
+  "Рассказал(а) о проблеме хотя бы одному человеку"
+];
+const BADGES = [
+  { at: 1, t: "Первый шаг" },
+  { at: 3, t: "Внимательный сосед" },
+  { at: 6, t: "Хранитель степи" },
+  { at: 9, t: "Жасыл дос" }
+];
+const KEY = "green-atlas-v2";
+let plan = {};
+try { plan = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { plan = {}; }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) {} }
+function renderPlan() {
+  $("plan-list").innerHTML = ACTIONS.map((a, i) => `
+    <label class="check ${plan[i] ? "done" : ""}">
+      <input type="checkbox" data-i="${i}" ${plan[i] ? "checked" : ""}>
+      <span>${a}</span>
+    </label>`).join("");
+  $("plan-list").querySelectorAll("input").forEach(cb => cb.addEventListener("change", () => {
+    plan[Number(cb.dataset.i)] = cb.checked; persist(); renderPlan();
+  }));
+  const done = ACTIONS.filter((_, i) => plan[i]).length;
+  $("plan-bar").style.width = Math.round(done / ACTIONS.length * 100) + "%";
+  $("plan-count").textContent = `Выполнено: ${done} из ${ACTIONS.length}`;
+  $("badges").innerHTML = BADGES.map(b =>
+    `<span class="badge ${done >= b.at ? "got" : ""}">${done >= b.at ? "✓ " : ""}${b.t} · ${b.at}</span>`).join("");
+}
+$("plan-reset").addEventListener("click", () => { plan = {}; persist(); renderPlan(); });
+renderPlan();
+
+/* ---------- species: Kazakh names ---------- */
+const KZ_NAMES = ["Сайғақ", "Қар барысы", "Торна", "Пржевальский жылқысы"];
+let kzOn = false;
+$("kz-toggle").addEventListener("click", () => {
+  kzOn = !kzOn;
+  $("kz-toggle").setAttribute("aria-pressed", String(kzOn));
+  $("kz-toggle").textContent = kzOn ? "Показать русские названия" : "Показать казахские названия";
+  document.querySelectorAll("#species-grid h3").forEach((h, i) => {
+    h.textContent = kzOn ? KZ_NAMES[i] : SPECIES[i].n;
+  });
+});
+
+/* ---------- air quality: PM2.5 category (US EPA breakpoints) ---------- */
+const PM_LEVELS = [
+  [9.0, "Хороший", "Можно гулять и проветривать помещение"],
+  [35.4, "Умеренный", "Чувствительным людям лучше сократить долгие нагрузки на улице"],
+  [55.4, "Вреден для чувствительных", "Детям, пожилым и людям с астмой лучше быть в помещении"],
+  [125.4, "Вредный", "Ограничьте прогулки и поездки, держите окна закрытыми"],
+  [225.4, "Очень вредный", "Оставайтесь в помещении и используйте очиститель воздуха, если он есть"],
+  [Infinity, "Опасный", "Не выходите на улицу без крайней необходимости"]
+];
+function renderPM() {
+  const v = Number($("pm").value);
+  if ($("pm").value === "" || !isFinite(v) || v < 0) {
+    $("pm-out").textContent = "Введите значение 0 или больше.";
+    return;
+  }
+  const lvl = PM_LEVELS.find(l => v <= l[0]);
+  $("pm-out").innerHTML = `<div class="display" style="font-size:1.4rem">${lvl[1]}</div><p class="dim" style="margin-top:0.4rem">${lvl[2]}.</p><p class="dim" style="font-size:0.85rem">Это ориентир по вашему значению, а не официальное измерение.</p>`;
+}
+$("pm").addEventListener("input", renderPM);
+renderPM();
+
+/* ---------- daily task ---------- */
+const TASKS = [
+  "Посадите дерево или кустарник и поливайте его первые две недели",
+  "Соберите мусор на ближайшей улице или у водоёма",
+  "Выключайте воду, пока чистите зубы и моете посуду. Посчитайте, сколько литров сэкономили за день",
+  "Узнайте, какие птицы живут в вашем дворе, и запишите их в дневник",
+  "Сходите без машины до магазина или школы",
+  "Отнесите батарейки и старую технику в пункт приёма",
+  "Предложите соседям не сжигать листья и обсудите компостную яму",
+  "Расскажите одному человеку про вид из Красной книги Казахстана"
+];
+let taskIdx = new Date().getDate() % TASKS.length;
+function renderTask() { $("task-text").textContent = TASKS[taskIdx]; }
+$("task-next").addEventListener("click", () => {
+  taskIdx = (taskIdx + 1) % TASKS.length;
+  renderTask();
+});
+renderTask();
+
+/* ---------- nature diary ---------- */
+const DIARY_KEY = "green-atlas-diary";
+let diary = [];
+try { diary = JSON.parse(localStorage.getItem(DIARY_KEY)) || []; } catch (e) { diary = []; }
+function saveDiary() { try { localStorage.setItem(DIARY_KEY, JSON.stringify(diary)); } catch (e) {} }
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function renderDiary() {
+  const list = $("diary-list");
+  if (!diary.length) {
+    list.innerHTML = `<p class="dim">Записей пока нет. Добавьте первую: что видели, где и когда.</p>`;
+    return;
+  }
+  list.innerHTML = diary.map((e, i) => ({ e, i })).reverse().map(({ e, i }) => `
+    <div class="diary-item">
+      <div>
+        <strong>${esc(e.what)}</strong>
+        <div class="dim" style="font-size:0.85rem">${esc(e.date)} · ${esc(e.place)}</div>
+        ${e.note ? `<div class="dim" style="font-size:0.9rem">${esc(e.note)}</div>` : ""}
+      </div>
+      <button class="chip" type="button" data-del="${i}" aria-label="Удалить запись: ${esc(e.what)}">Удалить</button>
+    </div>`).join("");
+  list.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    diary.splice(Number(b.dataset.del), 1);
+    saveDiary();
+    renderDiary();
+  }));
+}
+$("d-date").value = new Date().toLocaleDateString("sv");
+$("diary-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const what = $("d-what").value.trim();
+  if (!what) { $("diary-msg").textContent = "Напишите, что вы видели."; return; }
+  diary.push({
+    date: $("d-date").value || new Date().toLocaleDateString("sv"),
+    place: $("d-place").value.trim() || "без места",
+    what,
+    note: $("d-note").value.trim()
+  });
+  saveDiary();
+  renderDiary();
+  $("d-what").value = "";
+  $("d-note").value = "";
+  $("diary-msg").textContent = "Запись добавлена.";
+});
+$("diary-copy").addEventListener("click", async () => {
+  const text = diary.length
+    ? diary.map(e => `${e.date} · ${e.place} · ${e.what}${e.note ? " — " + e.note : ""}`).join("\n")
+    : "Дневник пуст";
+  try {
+    await navigator.clipboard.writeText(text);
+    $("diary-msg").textContent = "Дневник скопирован.";
+  } catch (err) {
+    $("diary-msg").textContent = "Не удалось скопировать автоматически. Выделите записи вручную.";
+  }
+});
+renderDiary();
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+$("theme-btn").addEventListener("click", () => {
+  const dark = root.getAttribute("data-theme") === "dark" ||
+    (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+});
+</script>
+</body>
