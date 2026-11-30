@@ -152,6 +152,10 @@ select, .search {
 }
 .badge.got { border-style: solid; border-color: var(--lichen); color: var(--lichen); }
 
+/* more tools */
+.opt { display: block; padding: 0.5rem 0.7rem; margin-bottom: 0.4rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--bg); }
+.opt input { margin-right: 0.5rem; accent-color: var(--lichen); }
+.result { font-weight: 600; color: var(--lichen); }
 /* new tools */
 .field-l { display: block; font-size: 0.88rem; font-weight: 600; margin: 0.8rem 0 0.3rem; }
 .field-l:first-child { margin-top: 0; }
@@ -182,6 +186,10 @@ footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85
     <a href="#tools">Инструменты</a>
     <a href="#diary">Дневник</a>
     <a href="#glossary">Словарь</a>
+    <a href="#water">Вода</a>
+    <a href="#quiz">Квиз</a>
+    <a href="#checklist">Чек-лист</a>
+    <a href="#stats">Прогресс</a>
     <a href="#plan">План</a>
     <button class="theme-btn" id="theme-btn" type="button" aria-label="Сменить тему">Тема</button>
   </div>
@@ -336,7 +344,8 @@ footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85
     <div class="panel">
       <div class="label">Задание на сегодня</div>
       <p class="task-text" id="task-text"></p>
-      <button class="btn ghost" id="task-next" type="button">Другое задание</button>
+      <div class="row"><button class="btn ghost" id="task-next" type="button">Другое задание</button><button class="btn" id="task-done" type="button">Сделано</button></div>
+      <p class="dim" id="task-count" style="font-size:0.85rem;margin-top:0.6rem"></p>
       <p class="dim" style="font-size:0.85rem;margin-top:0.8rem">Задание одно и то же весь день, а завтра будет новое.</p>
     </div>
   </div>
@@ -363,6 +372,50 @@ footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85
       <button class="btn ghost" id="diary-copy" type="button" style="margin-top:1rem">Скопировать дневник</button>
     </div>
   </div>
+</section>
+
+<section class="block" id="water" aria-labelledby="w-h">
+  <div class="label">Вода</div>
+  <h2 id="w-h" style="margin:0.4rem 0 0.6rem">Сколько воды уходит на ваши привычки</h2>
+  <p class="dim">Оценка по напору из крана. Если выключать кран на время чистки зубов и мытья посуды, большую часть этой воды можно сберечь.</p>
+  <div class="split" style="margin-top:1rem">
+    <div class="panel">
+      <div class="field">
+        <label for="w-flow">Напор из крана: <span id="w-flow-v">8</span> л/мин</label>
+        <input type="range" id="w-flow" min="2" max="15" value="8">
+      </div>
+      <div class="field"><label class="field-l" for="w-teeth">Чистка зубов с открытым краном, мин в день</label><input class="search" type="number" id="w-teeth" min="0" max="30" step="0.5" value="2"></div>
+      <div class="field"><label class="field-l" for="w-dishes">Мытьё посуды под водой, мин в день</label><input class="search" type="number" id="w-dishes" min="0" max="120" step="1" value="10"></div>
+      <div class="field"><label class="field-l" for="w-shower">Душ, мин в день</label><input class="search" type="number" id="w-shower" min="0" max="120" step="1" value="6"></div>
+    </div>
+    <div class="panel">
+      <div class="label">Примерно за месяц</div>
+      <div class="display" id="w-month" style="font-size:2rem;margin-top:0.4rem"></div>
+      <p class="dim" id="w-detail" style="margin-top:0.6rem"></p>
+      <p class="dim" style="font-size:0.85rem">Это оценка, а не показания счётчика. Для точного расчёта сверьтесь со счётчиком воды.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="quiz" aria-labelledby="quiz-h">
+  <div class="label">Эко-квиз</div>
+  <h2 id="quiz-h" style="margin:0.4rem 0 0.6rem">Проверьте себя и узнайте почему</h2>
+  <p class="dim">После проверки под каждым вопросом появится объяснение, даже если вы ответили верно.</p>
+  <div class="panel" id="quiz2" style="margin-top:1rem"></div>
+</section>
+
+<section class="block" id="checklist" aria-labelledby="chk-h">
+  <div class="label">Сезонный чек-лист</div>
+  <h2 id="chk-h" style="margin:0.4rem 0 0.6rem">Что сделать дома в этом сезоне</h2>
+  <p class="dim">Отметки сохраняются в браузере отдельно для каждого сезона.</p>
+  <div class="row" id="chk-tabs" role="group" aria-label="Сезон" style="margin:1rem 0"></div>
+  <div class="panel" style="padding:0 1.3rem" id="chk-list"></div>
+</section>
+
+<section class="block" id="stats" aria-labelledby="stats-h">
+  <div class="label">Мой эко-год</div>
+  <h2 id="stats-h" style="margin:0.4rem 0 0.8rem">Ваш прогресс в одном месте</h2>
+  <div class="grid" id="stats-grid"></div>
 </section>
 
 <section class="block" id="glossary" aria-labelledby="gl-h">
