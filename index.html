@@ -181,6 +181,7 @@ footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85
     <a href="#footprint">Мой след</a>
     <a href="#tools">Инструменты</a>
     <a href="#diary">Дневник</a>
+    <a href="#glossary">Словарь</a>
     <a href="#plan">План</a>
     <button class="theme-btn" id="theme-btn" type="button" aria-label="Сменить тему">Тема</button>
   </div>
@@ -362,6 +363,13 @@ footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: 0.85
       <button class="btn ghost" id="diary-copy" type="button" style="margin-top:1rem">Скопировать дневник</button>
     </div>
   </div>
+</section>
+
+<section class="block" id="glossary" aria-labelledby="gl-h">
+  <div class="label">Словарь</div>
+  <h2 id="gl-h" style="margin:0.4rem 0 0.6rem">Экологические термины простыми словами</h2>
+  <input class="search" type="search" id="gl-search" placeholder="Найти термин" aria-label="Поиск по словарю" style="max-width:360px;margin-bottom:1rem">
+  <div class="panel" id="gl-list"></div>
 </section>
 
 <section class="block" id="plan" aria-labelledby="plan-h">
@@ -713,6 +721,28 @@ $("diary-copy").addEventListener("click", async () => {
   }
 });
 renderDiary();
+
+/* ---------- glossary ---------- */
+const GLOSSARY = [
+  { t: "PM2.5", d: "Мелкие частицы размером до 2,5 микрометра. Они попадают в лёгкие и кровь. Источники: дым, пыль, выхлопы машин и печи на угле." },
+  { t: "Биоразнообразие", d: "Разнообразие живых организмов и экосистем: от генов и видов до целых ландшафтов." },
+  { t: "Красная книга", d: "Список редких и исчезающих видов. В Казахстане ведётся национальная Красная книга, и её виды находятся под особой охраной." },
+  { t: "Заказник", d: "Охраняемая территория, где ограничены охота, рубка леса или другая деятельность ради сохранения видов." },
+  { t: "Опустынивание", d: "Деградация земель в засушливых районах: почва теряет плодородие, растительность исчезает, появляются пыльные бури." },
+  { t: "Водный стресс", d: "Ситуация, когда воды не хватает или её качество не позволяет использовать. Частая проблема для регионов с засушливым климатом." },
+  { t: "Компост", d: "Перегной из органических отходов: кухонных остатков, листьев, травы. Он удобряет почву и уменьшает объём мусора." },
+  { t: "Рециклинг", d: "Вторичная переработка: отходы превращаются в новое сырьё, например макулатуру, пластик или металл." },
+  { t: "Экологический след", d: "Показатель того, сколько природных ресурсов и территорий нужно человеку или хозяйству, чтобы жить и работать." }
+];
+function renderGlossary(q) {
+  const s = q.toLowerCase();
+  const list = GLOSSARY.filter(g => (g.t + " " + g.d).toLowerCase().includes(s));
+  $("gl-list").innerHTML = list.length
+    ? list.map(g => `<div class="diary-item"><div><strong>${g.t}</strong><div class="dim" style="font-size:0.92rem">${g.d}</div></div></div>`).join("")
+    : `<p class="dim">Ничего не найдено. Попробуйте другое слово.</p>`;
+}
+$("gl-search").addEventListener("input", (e) => renderGlossary(e.target.value.trim()));
+renderGlossary("");
 
 /* ---------- theme ---------- */
 const root = document.documentElement;
