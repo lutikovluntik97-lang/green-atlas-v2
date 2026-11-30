@@ -775,6 +775,121 @@ $("diary-copy").addEventListener("click", async () => {
 });
 renderDiary();
 
+/* ---------- water calculator ---------- */
+function renderWater() {
+  const flow = Number($("w-flow").value);
+  $("w-flow-v").textContent = String(flow);
+  const t = Number($("w-teeth").value) || 0;
+  const d = Number($("w-dishes").value) || 0;
+  const s = Number($("w-shower").value) || 0;
+  const daily = flow * (t + d + s);
+  const month = Math.round(daily * 30);
+  const save = Math.round(flow * (t + d) * 30);
+  $("w-month").textContent = month.toLocaleString("ru-RU") + " л";
+  $("w-detail").textContent = `За день примерно ${Math.round(daily).toLocaleString("ru-RU")} л. Если выключать кран на время чистки зубов и мытья посуды, за месяц можно сберечь около ${save.toLocaleString("ru-RU")} л.`;
+}
+["w-flow", "w-teeth", "w-dishes", "w-shower"].forEach(id => $(id).addEventListener("input", renderWater));
+renderWater();
+
+/* ---------- eco quiz ---------- */
+const Q2 = [
+  { q: "Сколько может разлагаться пластиковая бутылка?", o: ["10 лет", "100 лет", "Сотни лет"], a: 2, e: "По оценкам, пластик разлагается сотни лет, поэтому его лучше сдавать на переработку." },
+  { q: "Что лучше всего добавить в почву на даче?", o: ["Пакеты с мусором", "Компост из листьев и кухонных остатков", "Старые батарейки"], a: 1, e: "Компост возвращает почве органику и не загрязняет её." },
+  { q: "Какой транспорт самый экологичный для поездки на 1–2 км по городу?", o: ["Такси", "Велосипед или пешком", "Личная машина"], a: 1, e: "На короткие расстояния велосипед или ходьба не дают выбросов и полезны для здоровья." },
+  { q: "Что такое PM2.5?", o: ["Тип растения", "Мелкие частицы до 2,5 микрометра", "Единица измерения воды"], a: 1, e: "Эти частицы глубоко проникают в лёгкие. Их много в дыму и выхлопах, поэтому в смог их концентрация растёт." },
+  { q: "Куда сдавать батарейки?", o: ["В обычный контейнер", "В специальный пункт приёма", "В печь"], a: 1, e: "В батарейках есть металлы, которые вредят почве и воде, поэтому их сдают отдельно." }
+];
+function renderQuiz2() {
+  $("quiz2").innerHTML = Q2.map((x, i) => `
+    <fieldset style="border:0;padding:0;margin:0 0 1.2rem;min-width:0">
+      <legend style="font-weight:600;margin-bottom:0.4rem;padding:0">${i + 1}. ${x.q}</legend>
+      ${x.o.map((o, j) => `<label class="opt"><input type="radio" name="k2-${i}" value="${j}">${o}</label>`).join("")}
+      <div id="k2-e-${i}" class="dim" style="font-size:0.9rem"></div>
+    </fieldset>`).join("") +
+    `<div class="row"><button class="btn" id="k2-check" type="button">Проверить ответы</button><span id="k2-score" class="result" aria-live="polite"></span></div>`;
+  $("k2-check").addEventListener("click", () => {
+    let ok = 0;
+    Q2.forEach((x, i) => {
+      const c = document.querySelector(`input[name="k2-${i}"]:checked`);
+      const right = !!c && Number(c.value) === x.a;
+      if (right) ok++;
+      $("k2-e-" + i).innerHTML = c
+        ? `<span style="color:${right ? "var(--lichen)" : "var(--ember)"}">${right ? "Верно." : "Не совсем."}</span> ${x.e}`
+        : "Ответа нет.";
+    });
+    $("k2-score").textContent = `Верно: ${ok} из ${Q2.length}`;
+  });
+}
+renderQuiz2();
+
+/* ---------- seasonal checklist ---------- */
+const SEASONS = [
+  { n: "Зима", m: [11, 0, 1], items: ["Проверить утепление окон и дверей, чтобы меньше тепла уходило на улицу", "Не сжигать мусор в печи, сортировать и сдавать отходы", "Перед прогулкой или спортом смотреть качество воздуха", "Подкармливать птиц семечками и крупой без соли, а не хлебом"] },
+  { n: "Весна", m: [2, 3, 4], items: ["Посадить местное дерево или кустарник", "Не разорять гнёзда и не трогать птенцов", "Убрать мусор во дворе и у водоёмов после таяния снега", "Проверить, есть ли у дома место для сортировки отходов"] },
+  { n: "Лето", m: [5, 6, 7], items: ["Поливать растения утром или вечером, экономно", "Не бросать окурки и не разжигать костры вне мест для них", "Не собирать редкие цветы из Красной книги", "Брать с собой на природу мешок и выносить весь мусор"] },
+  { n: "Осень", m: [8, 9, 10], items: ["Сделать компост из листьев и кухонных остатков", "Сдать макулатуру и батарейки в пункт приёма", "Не сжигать листья, а использовать их для компоста или мульчи", "Сообщать о незаконных вырубках и свалках"] }
+];
+const CHK_KEY = "green-atlas-checklist";
+let chkState = {};
+try { chkState = JSON.parse(localStorage.getItem(CHK_KEY)) || {}; } catch (e) { chkState = {}; }
+function saveChk() { try { localStorage.setItem(CHK_KEY, JSON.stringify(chkState)); } catch (e) {} }
+let chkSeason = Math.max(0, SEASONS.findIndex(s => s.m.includes(new Date().getMonth())));
+function renderChk() {
+  const s = SEASONS[chkSeason];
+  const st = chkState[s.n] || {};
+  $("chk-tabs").innerHTML = SEASONS.map((x, i) =>
+    `<button class="chip" type="button" data-s="${i}" aria-pressed="${i === chkSeason}">${x.n}</button>`).join("");
+  $("chk-tabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    chkSeason = Number(b.dataset.s);
+    renderChk();
+  }));
+  $("chk-list").innerHTML = s.items.map((t, i) => `
+    <label class="check ${st[i] ? "done" : ""}">
+      <input type="checkbox" data-i="${i}" ${st[i] ? "checked" : ""}>
+      <span>${t}</span>
+    </label>`).join("");
+  $("chk-list").querySelectorAll("input").forEach(cb => cb.addEventListener("change", () => {
+    chkState[s.n] = chkState[s.n] || {};
+    chkState[s.n][Number(cb.dataset.i)] = cb.checked;
+    saveChk();
+    renderChk();
+  }));
+  renderStats();
+}
+/* ---------- eco year stats ---------- */
+const TASKS_KEY = "green-atlas-tasks";
+let tasksDone = 0;
+try { tasksDone = Number(localStorage.getItem(TASKS_KEY)) || 0; } catch (e) { tasksDone = 0; }
+$("task-done").addEventListener("click", () => {
+  tasksDone++;
+  try { localStorage.setItem(TASKS_KEY, String(tasksDone)); } catch (e) {}
+  $("task-count").textContent = `Выполнено заданий: ${tasksDone}`;
+  renderStats();
+});
+$("task-count").textContent = `Выполнено заданий: ${tasksDone}`;
+function renderStats() {
+  const planDone = ACTIONS.filter((_, i) => plan[i]).length;
+  const badges = BADGES.filter(b => planDone >= b.at).length;
+  const chkDone = Object.values(chkState).reduce((sum, obj) => sum + Object.values(obj || {}).filter(Boolean).length, 0);
+  const tiles = [
+    ["Шаги в плане", `${planDone} из ${ACTIONS.length}`, "Отмечайте шаги, чтобы открывать значки."],
+    ["Значки", `${badges} из ${BADGES.length}`, "Открываются по мере выполнения шагов плана."],
+    ["Записи в дневнике", String(diary.length), "Всё, что вы увидели в природе."],
+    ["Задания сделаны", String(tasksDone), "Задания дня, которые вы отметили как выполненные."],
+    ["Пункты чек-листа", String(chkDone), "Отмеченные дела по всем сезонам."]
+  ];
+  $("stats-grid").innerHTML = tiles.map(([l, v, d]) => `
+    <div class="region-tile">
+      <div class="label">${l}</div>
+      <div class="display" style="font-size:1.8rem">${v}</div>
+      <p>${d}</p>
+    </div>`).join("");
+}
+document.addEventListener("click", renderStats);
+document.addEventListener("change", renderStats);
+renderStats();
+renderChk();
+
 /* ---------- glossary ---------- */
 const GLOSSARY = [
   { t: "PM2.5", d: "Мелкие частицы размером до 2,5 микрометра. Они попадают в лёгкие и кровь. Источники: дым, пыль, выхлопы машин и печи на угле." },
